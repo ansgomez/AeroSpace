@@ -115,6 +115,7 @@ func refreshModel_nonCancellable() async {
     } else {
         Workspace.garbageCollectUnusedWorkspaces()
         await checkOnFocusChangedCallbacks_nonCancellable()
+        normalizeWorkspaceTilingModes()
         normalizeContainers()
     }
 }
@@ -154,6 +155,7 @@ enum OptimalHideCorner {
 
 @MainActor
 private func layoutWorkspaces() async throws {
+    normalizeWorkspaceTilingModes() // Windows registered since the last model refresh
     if !TrayMenuModel.shared.isEnabled {
         for workspace in Workspace.all {
             workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindow).unhideFromCorner() } // todo as!

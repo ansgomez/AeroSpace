@@ -8,6 +8,10 @@ open class Window: TreeNode, Hashable {
     var isFullscreen: Bool = false
     var noOuterGapsInFullscreen: Bool = false
     var layoutReason: LayoutReason = .standard
+    /// Floating only because its workspace has tiling off (not floated by the user, not a dialog)
+    var isFloatingByWorkspaceMode: Bool = false
+    /// Set the frame to the workspace's padded visible rect on the next layout
+    var needsMaximize: Bool = false
 
     @MainActor
     init(id: UInt32, _ app: any AbstractApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {

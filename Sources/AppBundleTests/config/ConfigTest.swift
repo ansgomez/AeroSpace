@@ -83,6 +83,25 @@ final class ConfigTest: XCTestCase {
         assertEquals(errors, ["[ERROR] persistent-workspaces: Contains duplicated workspace names"])
     }
 
+    func testTilingWorkspaces() {
+        let result = parseConfig(
+            """
+            tiling-workspaces = ['1', '5']
+            """,
+        )
+        assertEquals(result.errors, [])
+        assertEquals(result.config.tilingWorkspaces, ["1", "5"])
+    }
+
+    func testTilingWorkspacesUnsetMeansEveryWorkspaceTiles() {
+        assertEquals(parseConfig("").config.tilingWorkspaces, nil)
+    }
+
+    func testTilingWorkspacesDuplicates() {
+        let errors = parseConfig("tiling-workspaces = ['a', 'a']").strErrors
+        assertEquals(errors, ["[ERROR] tiling-workspaces: Contains duplicated workspace names"])
+    }
+
     func testPersistentWorkspacesAreAvailableOnlySinceVersion2() {
         let errors = parseConfig(
             """
