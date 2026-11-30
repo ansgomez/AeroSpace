@@ -33,6 +33,7 @@ struct LayoutCommand: Command {
             ?? args.toggleBetween.val.first.orDie()
         if targetDescription == .floating {
             target.windowOrNil?.isFloatingByWorkspaceMode = false // Floated by the user now, not by the workspace mode
+            target.windowOrNil?.keepsMaximized = false
         }
         if node.matchesDescription(targetDescription) {
             switch args.failIfNoop {

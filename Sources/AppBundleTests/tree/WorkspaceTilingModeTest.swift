@@ -24,7 +24,7 @@ final class WorkspaceTilingModeTest: XCTestCase {
         assertEquals(Workspace.get(byName: "2").isTilingEnabled, true)
     }
 
-    func testTilingOffFloatsTiledWindowsAndMarksThemForMaximize() {
+    func testTilingOffFloatsTiledWindowsAndKeepsThemMaximized() {
         let workspace = Workspace.get(byName: name).apply {
             $0.rootTilingContainer.apply {
                 TestWindow.new(id: 1, parent: $0)
@@ -36,7 +36,7 @@ final class WorkspaceTilingModeTest: XCTestCase {
         assertEquals(workspace.layoutDescription, .workspace([.h_tiles([]), .floatingWindowsContainer([.window(1), .window(2)])]))
         for window in workspace.floatingWindows {
             assertEquals(window.isFloatingByWorkspaceMode, true)
-            assertEquals(window.needsMaximize, true)
+            assertEquals(window.keepsMaximized, true)
         }
     }
 
@@ -49,7 +49,7 @@ final class WorkspaceTilingModeTest: XCTestCase {
         normalizeWorkspaceTilingModes()
         assertEquals(workspace.layoutDescription, .workspace([.h_tiles([.window(1)]), .floatingWindowsContainer([.window(2)])]))
         assertEquals(byMode.isFloatingByWorkspaceMode, false)
-        assertEquals(byMode.needsMaximize, false)
+        assertEquals(byMode.keepsMaximized, false)
     }
 
     func testFloatingWindowsOfTilingOffWorkspaceAreLeftAlone() {
@@ -58,7 +58,7 @@ final class WorkspaceTilingModeTest: XCTestCase {
         workspaceTilingOverrides[workspace.name] = false
         normalizeWorkspaceTilingModes()
         assertEquals(window.isFloatingByWorkspaceMode, false)
-        assertEquals(window.needsMaximize, false)
+        assertEquals(window.keepsMaximized, false)
     }
 
     func testTiledWindowMovedIntoTilingOffWorkspaceFloats() async {
@@ -71,10 +71,10 @@ final class WorkspaceTilingModeTest: XCTestCase {
         await parseCommand("move-node-to-workspace --window-id 1 dest").cmdOrDie.run(.defaultEnv, .emptyStdin)
         normalizeWorkspaceTilingModes()
         assertEquals(target.layoutDescription, .workspace([.h_tiles([]), .floatingWindowsContainer([.window(1)])]))
-        assertEquals(target.floatingWindows.singleOrNil()?.needsMaximize, true)
+        assertEquals(target.floatingWindows.singleOrNil()?.keepsMaximized, true)
     }
 
-    func testWindowFloatedByModeMovedToOtherTilingOffWorkspaceKeepsSize() async {
+    func testManuallySizedWindowMovedToOtherTilingOffWorkspaceKeepsSize() async {
         let source = Workspace.get(byName: "source")
         _ = Workspace.get(byName: "dest").rootTilingContainer
         let window = TestWindow.new(id: 1, parent: source.floatingWindowsContainer)
@@ -86,7 +86,65 @@ final class WorkspaceTilingModeTest: XCTestCase {
         await parseCommand("move-node-to-workspace --window-id 1 dest").cmdOrDie.run(.defaultEnv, .emptyStdin)
         normalizeWorkspaceTilingModes()
         assertEquals(target.layoutDescription, .workspace([.h_tiles([]), .floatingWindowsContainer([.window(1)])]))
-        assertEquals(window.needsMaximize, false)
+        assertEquals(window.keepsMaximized, false)
+    }
+
+    func testMaximizedWindowMovedToOtherTilingOffWorkspaceStaysMaximized() async {
+        let source = Workspace.get(byName: "source")
+        _ = Workspace.get(byName: "dest").rootTilingContainer
+        let window = TestWindow.new(id: 1, parent: source.floatingWindowsContainer)
+        window.isFloatingByWorkspaceMode = true
+        window.keepsMaximized = true
+        workspaceTilingOverrides["source"] = false
+        workspaceTilingOverrides["dest"] = false
+        assertEquals(source.focusWorkspace(), true)
+        await parseCommand("move-node-to-workspace --window-id 1 dest").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        normalizeWorkspaceTilingModes()
+        assertEquals(window.keepsMaximized, true)
+    }
+
+    func testWindowsOnScreenAtStartupAreMaximizedToo() async {
+        let workspace = Workspace.get(byName: name).apply {
+            TestWindow.new(id: 1, parent: $0.rootTilingContainer)
+        }
+        workspaceTilingOverrides[workspace.name] = false
+        $refreshSessionEvent.withValue(.startup) {
+            normalizeWorkspaceTilingModes()
+        }
+        assertEquals(workspace.floatingWindows.singleOrNil()?.keepsMaximized, true)
+    }
+
+    func testLayoutKeepsMaximizingUntilChangedWithMouse() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: Rect(topLeftX: 10, topLeftY: 10, width: 100, height: 100))
+        window.isFloatingByWorkspaceMode = true
+        window.keepsMaximized = true
+        workspaceTilingOverrides[workspace.name] = false
+        let maximized = workspace.workspaceMonitor.visibleRectPaddedByOuterGaps
+
+        try await workspace.layoutWorkspace()
+        assertEquals(try await window.getAxRect(.nonCancellable)?.frameForTest, maximized.frameForTest)
+
+        window.setAxFrame(CGPoint(x: 20, y: 20), CGSize(width: 50, height: 50)) // e.g. the app resized itself
+        try await workspace.layoutWorkspace()
+        assertEquals(try await window.getAxRect(.nonCancellable)?.frameForTest, maximized.frameForTest)
+
+        let manual = Rect(topLeftX: 30, topLeftY: 30, width: 60, height: 60)
+        window.setAxFrame(manual.topLeftCorner, manual.size)
+        floatingWindowChangedWithMouse(window)
+        try await workspace.layoutWorkspace()
+        assertEquals(window.keepsMaximized, false)
+        assertEquals(try await window.getAxRect(.nonCancellable)?.frameForTest, manual.frameForTest)
+    }
+
+    func testLayoutFloatingStopsMaximizing() async {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)
+        window.isFloatingByWorkspaceMode = true
+        window.keepsMaximized = true
+        workspaceTilingOverrides[workspace.name] = false
+        await parseCommand("layout --window-id 1 floating").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(window.keepsMaximized, false)
     }
 
     func testWindowDraggedWithMouseIsNotTiledUntilReleased() {
@@ -110,5 +168,11 @@ final class WorkspaceTilingModeTest: XCTestCase {
         let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)
         window.isFloatingByWorkspaceMode = true
         assertEquals(FrozenWindow(window).isFloatingByWorkspaceMode, true)
+        window.keepsMaximized = true
+        assertEquals(FrozenWindow(window).keepsMaximized, true)
     }
+}
+
+extension Rect {
+    fileprivate var frameForTest: [CGFloat] { [topLeftX, topLeftY, width, height] }
 }

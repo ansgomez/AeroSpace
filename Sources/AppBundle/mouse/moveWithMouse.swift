@@ -43,6 +43,7 @@ private func moveFloatingWindow(_ window: Window) async throws {
     guard let parent = window.parent else { return }
     // Keeps the workspace tiling mode from tiling the window under the pointer; it is applied on mouse up
     currentlyManipulatedWithMouseWindowId = window.windowId
+    floatingWindowChangedWithMouse(window)
     if targetWorkspace != parent {
         window.bindAsFloatingWindow(to: targetWorkspace)
     }

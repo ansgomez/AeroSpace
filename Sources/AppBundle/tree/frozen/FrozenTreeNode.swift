@@ -36,11 +36,13 @@ struct FrozenWindow: Sendable {
     let id: UInt32
     let weight: CGFloat
     let isFloatingByWorkspaceMode: Bool
+    let keepsMaximized: Bool
 
     @MainActor init(_ window: Window) {
         id = window.windowId
         weight = getWeightOrNil(window) ?? 1
         isFloatingByWorkspaceMode = window.isFloatingByWorkspaceMode
+        keepsMaximized = window.keepsMaximized
     }
 }
 

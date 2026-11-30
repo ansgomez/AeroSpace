@@ -24,8 +24,10 @@ aerospace workspace-tiling [-h|--help] [--workspace <workspace>] off [--fail-if-
 On a workspace with tiling off, AeroSpace doesn't tile windows.
 Windows float like plain macOS windows: a window that arrives in the workspace (a new window,
 a tiled window moved in, or a tiled window of the workspace when tiling is turned off)
-is maximized to the workspace area (outer gaps included), and keeps whatever size and position you give it afterwards.
-Windows that are already on screen when AeroSpace starts keep their frames.
+is kept maximized to the workspace area (outer gaps included), including windows already on screen when AeroSpace starts.
+Once you move or resize such a window with the mouse, it keeps the size and position you give it,
+also when it moves to another workspace with tiling off.
+`layout floating` has the same effect.
 
 Turning tiling on tiles the windows that floated only because tiling was off.
 Windows you floated yourself (`layout floating`) and dialogs stay floating.

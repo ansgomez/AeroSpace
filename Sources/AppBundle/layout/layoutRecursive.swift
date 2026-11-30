@@ -71,9 +71,8 @@ extension Window {
     @MainActor
     fileprivate func layoutFloatingWindow(_ context: LayoutContext) async throws {
         let workspace = context.workspace
-        if needsMaximize && windowId != currentlyManipulatedWithMouseWindowId {
+        if keepsMaximized && windowId != currentlyManipulatedWithMouseWindowId {
             let rect = workspace.workspaceMonitor.visibleRectPaddedByOuterGaps
-            needsMaximize = false
             lastFloatingSize = rect.size
             setAxFrame(rect.topLeftCorner, rect.size)
         } else if let windowRect = try await getAxRect(.cancellable) /* Probably not idempotent */,

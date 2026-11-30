@@ -66,6 +66,7 @@ struct FrozenWorkspace: Sendable {
             guard let window = MacWindow.get(byId: frozenWindow.id) else { continue }
             window.bindAsFloatingWindow(to: workspace)
             window.isFloatingByWorkspaceMode = frozenWindow.isFloatingByWorkspaceMode
+            window.keepsMaximized = frozenWindow.keepsMaximized
         }
         for frozenWindow in frozenWorkspace.macosUnconventionalWindows { // Will get fixed by normalizations
             MacWindow.get(byId: frozenWindow.id)?.bindAsFloatingWindow(to: workspace)

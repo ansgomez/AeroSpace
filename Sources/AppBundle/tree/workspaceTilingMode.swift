@@ -28,7 +28,7 @@ extension Workspace {
         // A window dragged with the mouse is tiled after the button is released
         for window in floating where window.isFloatingByWorkspaceMode && window.windowId != currentlyManipulatedWithMouseWindowId {
             window.isFloatingByWorkspaceMode = false
-            window.needsMaximize = false
+            window.keepsMaximized = false
             let data = unbindAndGetBindingDataForNewTilingWindow(workspace, window: window)
             window.bind(to: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
         }
@@ -37,8 +37,13 @@ extension Workspace {
         for window in tiled {
             window.bindAsFloatingWindow(to: workspace)
             window.isFloatingByWorkspaceMode = true
-            // Windows already on screen when AeroSpace starts keep their frames
-            window.needsMaximize = !isStartup
+            window.keepsMaximized = true
         }
     }
+}
+
+/// The user moved or resized a floating window with the mouse
+/// The user moved or resized a floating window with the mouse: from now on it keeps the frame they gave it
+@MainActor func floatingWindowChangedWithMouse(_ window: Window) {
+    window.keepsMaximized = false
 }
