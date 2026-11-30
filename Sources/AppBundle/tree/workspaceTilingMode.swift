@@ -25,7 +25,8 @@ extension Workspace {
         // Read existing containers only: the getters create missing ones
         let floating = workspace.children.filterIsInstance(of: FloatingWindowsContainer.self)
             .flatMap { $0.children.filterIsInstance(of: Window.self) }
-        for window in floating where window.isFloatingByWorkspaceMode {
+        // A window dragged with the mouse is tiled after the button is released
+        for window in floating where window.isFloatingByWorkspaceMode && window.windowId != currentlyManipulatedWithMouseWindowId {
             window.isFloatingByWorkspaceMode = false
             window.needsMaximize = false
             let data = unbindAndGetBindingDataForNewTilingWindow(workspace, window: window)

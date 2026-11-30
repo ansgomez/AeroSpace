@@ -88,4 +88,27 @@ final class WorkspaceTilingModeTest: XCTestCase {
         assertEquals(target.layoutDescription, .workspace([.h_tiles([]), .floatingWindowsContainer([.window(1)])]))
         assertEquals(window.needsMaximize, false)
     }
+
+    func testWindowDraggedWithMouseIsNotTiledUntilReleased() {
+        let workspace = Workspace.get(byName: name)
+        _ = workspace.rootTilingContainer
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)
+        window.isFloatingByWorkspaceMode = true
+        currentlyManipulatedWithMouseWindowId = 1
+        defer { currentlyManipulatedWithMouseWindowId = nil }
+        normalizeWorkspaceTilingModes()
+        assertEquals(workspace.layoutDescription, .workspace([.h_tiles([]), .floatingWindowsContainer([.window(1)])]))
+        assertEquals(window.isFloatingByWorkspaceMode, true)
+
+        currentlyManipulatedWithMouseWindowId = nil // mouse released
+        normalizeWorkspaceTilingModes()
+        assertEquals(workspace.layoutDescription, .workspace([.h_tiles([.window(1)]), .floatingWindowsContainer([])]))
+    }
+
+    func testFrozenWindowKeepsModeFlag() {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)
+        window.isFloatingByWorkspaceMode = true
+        assertEquals(FrozenWindow(window).isFloatingByWorkspaceMode, true)
+    }
 }
