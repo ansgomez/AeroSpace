@@ -47,3 +47,18 @@ extension Workspace {
 @MainActor func floatingWindowChangedWithMouse(_ window: Window) {
     window.keepsMaximized = false
 }
+
+extension Rect {
+    /// The frame moved or shortened so it fits vertically inside `area`, or nil when it already does
+    func fittedVertically(in area: Rect) -> Rect? {
+        let tolerance: CGFloat = 1 // AX frames come back rounded
+        if minY >= area.minY - tolerance && maxY <= area.maxY + tolerance { return nil }
+        if height <= area.height { // Fits: move it, keeping its size
+            let top = minY < area.minY ? area.minY : area.maxY - height
+            return Rect(topLeftX: topLeftX, topLeftY: top, width: width, height: height)
+        }
+        // Too tall (e.g. a macOS half-screen tile, which ignores the outer gaps): shorten it
+        let top = max(minY, area.minY)
+        return Rect(topLeftX: topLeftX, topLeftY: top, width: width, height: area.maxY - top)
+    }
+}

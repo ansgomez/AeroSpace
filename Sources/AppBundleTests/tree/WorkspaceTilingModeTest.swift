@@ -137,6 +137,38 @@ final class WorkspaceTilingModeTest: XCTestCase {
         assertEquals(try await window.getAxRect(.nonCancellable)?.frameForTest, manual.frameForTest)
     }
 
+    func testFittedVerticallyKeepsWindowsAboveTheBottomGap() {
+        let area = Rect(topLeftX: 0, topLeftY: 0, width: 1920, height: 1028)
+        // macOS half-screen tile: full visible height, so it reaches under the bar
+        assertEquals(Rect(topLeftX: 0, topLeftY: 0, width: 960, height: 1080).fittedVertically(in: area)?.frameForTest, [0, 0, 960, 1028])
+        // A window that fits but was moved down over the bar is moved up, keeping its size
+        assertEquals(Rect(topLeftX: 100, topLeftY: 900, width: 500, height: 300).fittedVertically(in: area)?.frameForTest, [100, 728, 500, 300])
+        assertEquals(Rect(topLeftX: 100, topLeftY: -20, width: 500, height: 300).fittedVertically(in: area)?.frameForTest, [100, 0, 500, 300])
+        // Already inside (sub-point rounding tolerated): nothing to do
+        assertNil(Rect(topLeftX: 100, topLeftY: 100, width: 500, height: 300).fittedVertically(in: area))
+        assertNil(Rect(topLeftX: 0, topLeftY: 0, width: 960, height: 1028.5).fittedVertically(in: area))
+    }
+
+    func testLayoutKeepsManuallyPlacedWindowAboveTheBar() async throws {
+        config.gaps = Gaps(inner: .zero, outer: .init(left: 0, bottom: 52, top: 0, right: 0))
+        let workspace = Workspace.get(byName: name)
+        assertEquals(workspace.focusWorkspace(), true)
+        workspaceTilingOverrides[workspace.name] = false
+        let halfTile = Rect(topLeftX: 0, topLeftY: 0, width: 960, height: 1080)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: halfTile)
+        window.isFloatingByWorkspaceMode = true // manually placed: keepsMaximized is false
+        let userFloated = TestWindow.new(id: 2, parent: workspace.floatingWindowsContainer, rect: halfTile)
+
+        currentlyManipulatedWithMouseWindowId = 1 // still dragging: left alone
+        try await workspace.layoutWorkspace()
+        assertEquals(try await window.getAxRect(.nonCancellable)?.frameForTest, halfTile.frameForTest)
+
+        currentlyManipulatedWithMouseWindowId = nil
+        try await workspace.layoutWorkspace()
+        assertEquals(try await window.getAxRect(.nonCancellable)?.frameForTest, [0, 0, 960, 1028])
+        assertEquals(try await userFloated.getAxRect(.nonCancellable)?.frameForTest, halfTile.frameForTest)
+    }
+
     func testLayoutFloatingStopsMaximizing() async {
         let workspace = Workspace.get(byName: name)
         let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)

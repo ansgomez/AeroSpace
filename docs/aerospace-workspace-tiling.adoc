@@ -28,6 +28,9 @@ is kept maximized to the workspace area (outer gaps included), including windows
 Once you move or resize such a window with the mouse, it keeps the size and position you give it,
 also when it moves to another workspace with tiling off.
 `layout floating` has the same effect.
+Such a window is still kept inside the workspace area vertically: if it reaches into the top or bottom outer gap
+(for example a macOS half-screen tile, which ignores the gaps, under a bar at the bottom of the screen),
+it is moved, or shortened when it is too tall.
 
 Turning tiling on tiles the windows that floated only because tiling was off.
 Windows you floated yourself (`layout floating`) and dialogs stay floating.
