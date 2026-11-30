@@ -56,6 +56,23 @@ If you only plan to build the debug version of AeroSpace, you can run it from th
 -   `install-from-sources.sh` - Build release build from sources and install it as `aerospace-dev` brew cask.
     This script is "work in progress".
     Use it on your own risk.
+-   `install-local.sh` - Build a release build and swap it in for `/Applications/AeroSpace.app` and the `aerospace` CLI,
+    keeping the previous install for `install-local.sh --restore`. See [Swapping in a local build](#swapping-in-a-local-build).
+
+### Swapping in a local build
+
+Replacing the AeroSpace you work in can leave you without window management. Two things cause it:
+
+1.  **Accessibility is tied to the code signature.** macOS can't grant it from the command line (`tccutil` only resets),
+    and an ad-hoc signature changes on every build. AeroSpace also resets its own grant when it starts without one.
+    Sign with a stable identity (an "Apple Development" certificate): one grant then survives rebuilds.
+    Switching between differently signed builds (e.g. the Homebrew cask and a local build) needs one new grant each time.
+2.  **Stopping AeroSpace leaves hidden windows hidden.** Windows of invisible workspaces sit in a screen corner,
+    and an AeroSpace without the grant can't bring them back, including the System Settings window you need to grant it.
+    Run `aerospace enable off` first (it puts every window back on screen), then quit.
+
+`install-local.sh` does both. Swap between tasks, not in the middle of work.
+For small changes, prefer `run-debug.sh`: the debug build has its own bundle id (`bobko.AeroSpace.debug`) and its own grant.
 
 ## IDE
 
