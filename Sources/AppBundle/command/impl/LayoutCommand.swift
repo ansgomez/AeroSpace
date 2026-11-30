@@ -31,6 +31,9 @@ struct LayoutCommand: Command {
 
         let targetDescription = args.toggleBetween.val.first(where: { !node.matchesDescription($0) })
             ?? args.toggleBetween.val.first.orDie()
+        if targetDescription == .floating {
+            target.windowOrNil?.isFloatingByWorkspaceMode = false // Floated by the user now, not by the workspace mode
+        }
         if node.matchesDescription(targetDescription) {
             switch args.failIfNoop {
                 case true: return .fail
@@ -63,8 +66,11 @@ struct LayoutCommand: Command {
                     case .tilingContainer:
                         return .succ // Nothing to do
                     case .floatingWindowsContainer(let container):
-                        window.lastFloatingSize = (try? await window.getAxSize(.nonCancellable)) ?? window.lastFloatingSize
                         guard let workspace = container.nodeWorkspace else { return .fail(io.err(bugPrompt())) }
+                        if !workspace.isTilingEnabled {
+                            return .fail(io.err("Workspace '\(workspace.name)' has tiling off. Use 'workspace-tiling on' to tile its windows"))
+                        }
+                        window.lastFloatingSize = (try? await window.getAxSize(.nonCancellable)) ?? window.lastFloatingSize
                         do {
                             try await window.relayoutWindow(on: workspace, .nonCancellable, forceTile: true)
                         } catch {

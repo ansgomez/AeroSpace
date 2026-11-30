@@ -178,6 +178,11 @@ let volume_help_generated = """
 let workspace_back_and_forth_help_generated = """
     USAGE: workspace-back-and-forth [-h|--help]
     """
+let workspace_tiling_help_generated = """
+    USAGE: workspace-tiling [-h|--help] [--workspace <workspace>] toggle
+       OR: workspace-tiling [-h|--help] [--workspace <workspace>] on [--fail-if-noop]
+       OR: workspace-tiling [-h|--help] [--workspace <workspace>] off [--fail-if-noop]
+    """
 let workspace_help_generated = """
     USAGE: workspace [-h|--help] [--auto-back-and-forth] [--fail-if-noop] [--] <workspace-name>
        OR: workspace [-h|--help] [--wrap-around] [--stdin|--no-stdin] (next|prev)

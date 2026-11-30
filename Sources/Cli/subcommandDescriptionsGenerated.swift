@@ -45,5 +45,6 @@ let subcommandDescriptions = [
     ["  true", "Return true value"],
     ["  volume", "Manipulate volume"],
     ["  workspace-back-and-forth", "Switch between the focused workspace and previously focused workspace back and forth"],
+    ["  workspace-tiling", "Turn tiling on or off for a workspace"],
     ["  workspace", "Focus the specified workspace"],
 ]

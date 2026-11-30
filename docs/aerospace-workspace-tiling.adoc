@@ -1,0 +1,58 @@
+= aerospace-workspace-tiling(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-workspace-tiling
+// tag::purpose[]
+:manpurpose: Turn tiling on or off for a workspace
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace workspace-tiling [-h|--help] [--workspace <workspace>] toggle
+aerospace workspace-tiling [-h|--help] [--workspace <workspace>] on [--fail-if-noop]
+aerospace workspace-tiling [-h|--help] [--workspace <workspace>] off [--fail-if-noop]
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+
+On a workspace with tiling off, AeroSpace doesn't tile windows.
+Windows float like plain macOS windows: a window that arrives in the workspace (a new window,
+a tiled window moved in, or a tiled window of the workspace when tiling is turned off)
+is maximized to the workspace area (outer gaps included), and keeps whatever size and position you give it afterwards.
+Windows that are already on screen when AeroSpace starts keep their frames.
+
+Turning tiling on tiles the windows that floated only because tiling was off.
+Windows you floated yourself (`layout floating`) and dialogs stay floating.
+
+The `tiling-workspaces` config option sets which workspaces tile when AeroSpace starts.
+Without it, every workspace tiles.
+The mode set with this command lasts until AeroSpace quits, including across `reload-config`.
+
+`%{workspace-tiling}` in `list-workspaces --format` prints the mode.
+
+// =========================================================== Options
+include::util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+
+--workspace <workspace>::
+include::util/workspace-flag-desc.adoc[]
+
+--fail-if-noop:: Exit with non-zero exit code if the workspace is already in the requested mode
+
+// end::body[]
+
+// =========================================================== Examples
+include::util/conditional-examples-header.adoc[]
+
+* Toggle tiling of the focused workspace: `aerospace workspace-tiling toggle`
+* Config: tile only workspaces 1 and 5 by default: `tiling-workspaces = ['1', '5']`
+
+// =========================================================== Footer
+include::util/man-footer.adoc[]
