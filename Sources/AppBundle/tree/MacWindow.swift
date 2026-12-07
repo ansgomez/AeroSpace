@@ -194,6 +194,10 @@ final class MacWindow: Window {
         macApp.setAxFrame(windowId, topLeft, size)
     }
 
+    override func setAxFrame(_ topLeft: CGPoint, _ size: CGSize, keepingOn monitor: Rect) {
+        macApp.setAxFrame(windowId, topLeft, size, keepingOn: monitor)
+    }
+
     override func getAxRect(_ cm: CancellationMode) async throws -> Rect? {
         try await macApp.getAxRect(windowId, cm)
     }

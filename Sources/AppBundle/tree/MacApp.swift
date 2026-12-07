@@ -147,11 +147,11 @@ final class MacApp: AbstractApp {
         }
     }
 
-    func setAxFrame(_ windowId: UInt32, _ topLeft: CGPoint?, _ size: CGSize?) {
+    func setAxFrame(_ windowId: UInt32, _ topLeft: CGPoint?, _ size: CGSize?, keepingOn monitor: Rect? = nil) {
         setFrameJobs.removeValue(forKey: windowId)?.cancel()
         setFrameJobs[windowId] = withWindowAsync(windowId, .cancellable) { [axApp] window, job in
             try disableAnimations(app: axApp.threadGuarded, job) {
-                try setFrame(window, topLeft, size, job)
+                try setFrame(window, topLeft, size, keepingOn: monitor, job)
             }
         }
     }
@@ -161,7 +161,7 @@ final class MacApp: AbstractApp {
         let semaphore = DispatchSemaphore(value: 0)
         let job = withWindowAsync(windowId, .nonCancellable) { [axApp] window, job in
             try? disableAnimations(app: axApp.threadGuarded, job) {
-                try setFrame(window, topLeft, size, job)
+                try setFrame(window, topLeft, size, keepingOn: nil, job)
             }
             semaphore.signal()
         }
@@ -408,12 +408,19 @@ private func getAxRect(window: AXUIElement, job: RunLoopJob) throws -> Rect? {
     return Rect(topLeftX: topLeftCorner.x, topLeftY: topLeftCorner.y, width: size.width, height: size.height)
 }
 
-private func setFrame(_ window: AXUIElement, _ topLeft: CGPoint?, _ size: CGSize?, _ job: RunLoopJob) throws {
+private func setFrame(_ window: AXUIElement, _ topLeft: CGPoint?, _ size: CGSize?, keepingOn monitor: Rect?, _ job: RunLoopJob) throws {
     // Set size and then the position. The order is important https://github.com/nikitabobko/AeroSpace/issues/143
     //                                                        https://github.com/nikitabobko/AeroSpace/issues/335
     if let size { window.set(Ax.sizeAttr, size) }
     try job.checkCancellation()
-    if let topLeft { window.set(Ax.topLeftCornerAttr, topLeft) } else { return }
+    guard var topLeft else { return }
+    // An app with a minimum window size keeps the window larger than its tile. Next to another monitor, such a
+    // window would reach onto it; it then snaps back, which triggers a new layout: an endless loop
+    if let size, let monitor, let actual = window.get(Ax.sizeAttr) {
+        topLeft = topLeft.keepingOversizedWindow(requested: size, actual: actual, inside: monitor)
+        try job.checkCancellation()
+    }
+    window.set(Ax.topLeftCornerAttr, topLeft)
     try job.checkCancellation()
     if let size { window.set(Ax.sizeAttr, size) }
 }

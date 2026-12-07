@@ -44,6 +44,8 @@ open class Window: TreeNode, Hashable {
     func getCenter(_ cm: CancellationMode) async throws -> CGPoint? { try await getAxRect(cm)?.center }
 
     func setAxFrame(_ topLeft: CGPoint?, _ size: CGSize?) { die("Not implemented") }
+    /// For tiled windows. Like `setAxFrame`, but a window that its app refuses to shrink to `size` is kept on `monitor`
+    func setAxFrame(_ topLeft: CGPoint, _ size: CGSize, keepingOn monitor: Rect) { setAxFrame(topLeft, size) }
 }
 
 enum LayoutReason: Equatable {

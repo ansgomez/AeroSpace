@@ -37,7 +37,7 @@ extension TreeNode {
                     } else {
                         lastAppliedLayoutPhysicalRect = physicalRect
                         window.isFullscreen = false
-                        window.setAxFrame(point, CGSize(width: width, height: height))
+                        window.setAxFrame(point, CGSize(width: width, height: height), keepingOn: context.workspace.workspaceMonitor.rect)
                     }
                 }
             case .tilingContainer(let container):
@@ -183,5 +183,25 @@ extension TilingContainer {
                     )
             }
         }
+    }
+}
+
+extension CGPoint {
+    /// The top left corner for a window that its app keeps larger than the `requested` size (apps have minimum
+    /// window sizes): the window is moved up/left as far as needed to end inside `monitor`.
+    /// Windows that took the requested size, or that stay on the monitor anyway, keep their corner.
+    func keepingOversizedWindow(requested: CGSize, actual: CGSize, inside monitor: Rect) -> CGPoint {
+        CGPoint(
+            x: x.keepingOversizedSpan(requested: requested.width, actual: actual.width, min: monitor.minX, max: monitor.maxX),
+            y: y.keepingOversizedSpan(requested: requested.height, actual: actual.height, min: monitor.minY, max: monitor.maxY),
+        )
+    }
+}
+
+extension CGFloat {
+    fileprivate func keepingOversizedSpan(requested: CGFloat, actual: CGFloat, min: CGFloat, max: CGFloat) -> CGFloat {
+        let tolerance: CGFloat = 1 // AX sizes come back rounded
+        if actual <= requested + tolerance || self + actual <= max + tolerance { return self }
+        return Swift.max(min, max - actual)
     }
 }

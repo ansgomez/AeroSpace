@@ -48,5 +48,16 @@ final class TestWindow: Window, CustomStringConvertible {
         _rect = Rect(topLeftX: point.x, topLeftY: point.y, width: size.width, height: size.height)
     }
 
+    /// Emulates an app that refuses to make its window smaller than this
+    var minSizeForTest: CGSize? = nil
+
+    override func setAxFrame(_ topLeft: CGPoint, _ size: CGSize, keepingOn monitor: Rect) {
+        let actual = CGSize(
+            width: max(size.width, minSizeForTest?.width ?? 0),
+            height: max(size.height, minSizeForTest?.height ?? 0),
+        )
+        setAxFrame(topLeft.keepingOversizedWindow(requested: size, actual: actual, inside: monitor), actual)
+    }
+
     override func isMacosFullscreen(_ cm: CancellationMode) async throws -> Bool { isMacosFullscreenForTest }
 }
